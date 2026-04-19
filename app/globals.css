@@ -1,0 +1,42 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+  html, body {
+    @apply bg-ink-950 text-ink-200 antialiased;
+    font-feature-settings: "ss01", "cv11";
+  }
+  ::selection { @apply bg-accent/30 text-white; }
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white
+           shadow-[0_0_40px_-10px_rgba(124,92,255,0.8)] transition
+           hover:bg-accent-glow hover:shadow-[0_0_60px_-5px_rgba(124,92,255,0.9)]
+           active:scale-[0.98];
+  }
+  .btn-ghost {
+    @apply inline-flex items-center gap-2 rounded-full border border-ink-600 px-5 py-2.5 text-sm
+           text-ink-200 transition hover:border-ink-500 hover:bg-ink-800/50;
+  }
+  .card {
+    @apply rounded-2xl border border-ink-700/80 bg-ink-900/70 backdrop-blur-xl
+           shadow-[inset_0_1px_0_rgba(255,255,255,0.04)];
+  }
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-ink-600 bg-ink-800/60
+           px-3 py-1 text-xs text-ink-300;
+  }
+  .grid-bg {
+    background-image: theme(backgroundImage.grid-pattern);
+    background-size: 44px 44px;
+  }
+  .gradient-text {
+    @apply bg-gradient-to-r from-white via-accent-glow to-accent bg-clip-text text-transparent;
+  }
+}

@@ -1,0 +1,10 @@
+node_modules/
+.next/
+out/
+.env.local
+.env*.local
+.DS_Store
+*.tsbuildinfo
+next-env.d.ts
+# NOTE: public/fsaverage5_mesh.json and public/atlas.json MUST be committed
+# so Vercel can serve them. Drop them in before pushing.
