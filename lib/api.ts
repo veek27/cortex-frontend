@@ -1,6 +1,8 @@
 /**
- * Client calls /backend/* which Vercel rewrites to the Colab tunnel at the edge.
- * No serverless function in the middle → no 4.5 MB body limit → big videos OK.
+ * Upload the video directly from the browser to the Colab Cloudflare tunnel.
+ * Bypasses Vercel entirely — Vercel has a 4.5 MB body limit on all paths
+ * (functions and rewrites alike), which wouldn't fit a typical ad video.
+ * Requires CORS to be configured on the FastAPI server in Colab.
  */
 export const API_URL = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ?? "";
 
@@ -32,9 +34,14 @@ export type AnalysisResponse = {
 };
 
 export async function analyzeVideo(file: File): Promise<AnalysisResponse> {
+  if (!API_URL) {
+    throw new Error(
+      "NEXT_PUBLIC_API_URL is not set. Start the Colab notebook and set the tunnel URL in Vercel env vars.",
+    );
+  }
   const fd = new FormData();
   fd.append("video", file);
-  const res = await fetch("/backend/analyze", { method: "POST", body: fd });
+  const res = await fetch(`${API_URL}/analyze`, { method: "POST", body: fd });
   if (!res.ok) {
     const text = await res.text().catch(() => "");
     throw new Error(`Analysis failed (${res.status}): ${text || res.statusText}`);
@@ -43,11 +50,10 @@ export async function analyzeVideo(file: File): Promise<AnalysisResponse> {
 }
 
 export async function checkBackendHealth(): Promise<boolean> {
+  if (!API_URL) return false;
   try {
-    // /backend/healthz is rewritten to the Colab tunnel. The Colab /healthz has
-    // a known bug that returns 500 — we treat any response as "reachable".
-    const r = await fetch("/backend/healthz", { cache: "no-store" });
-    return r.status < 600; // anything short of a network failure = tunnel + backend alive
+    const r = await fetch(`${API_URL}/healthz`, { cache: "no-store" });
+    return r.ok;
   } catch {
     return false;
   }
