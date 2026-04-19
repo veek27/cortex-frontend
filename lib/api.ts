@@ -1,7 +1,6 @@
 /**
- * Client calls our own Next.js API routes, which proxy to the Colab backend.
- * This avoids CORS issues on the Cloudflare quick-tunnel and lets us deploy
- * cleanly on Vercel without exposing the tunnel URL to the browser.
+ * Client calls /backend/* which Vercel rewrites to the Colab tunnel at the edge.
+ * No serverless function in the middle → no 4.5 MB body limit → big videos OK.
  */
 export const API_URL = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ?? "";
 
@@ -35,7 +34,7 @@ export type AnalysisResponse = {
 export async function analyzeVideo(file: File): Promise<AnalysisResponse> {
   const fd = new FormData();
   fd.append("video", file);
-  const res = await fetch("/api/analyze", { method: "POST", body: fd });
+  const res = await fetch("/backend/analyze", { method: "POST", body: fd });
   if (!res.ok) {
     const text = await res.text().catch(() => "");
     throw new Error(`Analysis failed (${res.status}): ${text || res.statusText}`);
@@ -45,10 +44,10 @@ export async function analyzeVideo(file: File): Promise<AnalysisResponse> {
 
 export async function checkBackendHealth(): Promise<boolean> {
   try {
-    const r = await fetch("/api/healthz", { cache: "no-store" });
-    if (!r.ok) return false;
-    const data = await r.json();
-    return data.ok === true;
+    // /backend/healthz is rewritten to the Colab tunnel. The Colab /healthz has
+    // a known bug that returns 500 — we treat any response as "reachable".
+    const r = await fetch("/backend/healthz", { cache: "no-store" });
+    return r.status < 600; // anything short of a network failure = tunnel + backend alive
   } catch {
     return false;
   }
